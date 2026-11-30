@@ -5,6 +5,21 @@ const sidebar = byId('sidebar');
 const overlay = byId('overlay');
 const menu = byId('menuButton');
 const search = byId('searchInput');
+const headerSearch = byId('headerSearch');
+const searchToggle = headerSearch.querySelector('summary');
+headerSearch.addEventListener('toggle', () => {
+  if (headerSearch.open) search.focus({preventScroll:true});
+});
+document.addEventListener('pointerdown', event => {
+  if (headerSearch.open && !headerSearch.contains(event.target)) headerSearch.open = false;
+});
+headerSearch.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && headerSearch.open) {
+    event.preventDefault();
+    headerSearch.open = false;
+    searchToggle.focus();
+  }
+});
 const cards = [...document.querySelectorAll('[data-group]')];
 const filterButtons = [...document.querySelectorAll('button[data-filter]')];
 const intakeStatus = byId('intakeStatus');
@@ -112,7 +127,7 @@ search.addEventListener('input', () => {
   if (search.value.trim() && location.hash !== '#featured') location.hash = 'featured';
 });
 search.addEventListener('keydown', event => {
-  if (event.key === 'Enter') { location.hash = 'featured'; byId('featured').focus({preventScroll:true}); }
+  if (event.key === 'Enter') { location.hash = 'featured'; route(); headerSearch.open = false; byId('featured').focus({preventScroll:true}); }
 });
 window.addEventListener('hashchange', route);
 showResults();
