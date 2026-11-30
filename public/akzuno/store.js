@@ -73,34 +73,56 @@ function showResults() {
     : 'No matches. Try a different search or category.';
 }
 
+const views = [...document.querySelectorAll('[data-view]')];
+function route() {
+  const hash = location.hash.slice(1);
+  const page = hash.startsWith('track=') ? 'track' : hash === 'categories' ? 'home' : ['featured','order','track','privacy','faq','how-it-works'].includes(hash) ? hash : 'home';
+  for (const view of views) {
+    const key = view.dataset.view;
+    view.hidden = key === 'catalogue' ? !['home','featured'].includes(page) : key !== page;
+  }
+  byId('shopTitle').textContent = page === 'home' ? 'Explore products' : 'Shop products';
+  byId('viewAll').hidden = page !== 'home';
+  document.querySelector('.filters').hidden = page === 'home';
+  byId('catalogueStatus').hidden = page === 'home';
+  for (const link of document.querySelectorAll('.nav a,.bottom-nav a')) {
+    const active = link.hash === '#' + page && !link.hasAttribute('data-filter');
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+  }
+  if (page === 'home') { filter = ''; search.value = ''; showResults(); }
+  setMenu(false);
+  window.scrollTo(0,0);
+}
 for (const control of document.querySelectorAll('[data-filter]')) {
-  control.addEventListener('click', () => {
+  control.addEventListener('click', event => {
     filter = control.dataset.filter;
     if (control.matches('a')) {
-      search.value = '';
-      byId('featured').focus({ preventScroll: true });
+      event.preventDefault(); search.value = '';
+      if (location.hash !== '#featured') location.hash = 'featured'; else route();
     }
     showResults();
   });
 }
+for (const link of document.querySelectorAll('a[href="#featured"]:not([data-filter])')) {
+  link.addEventListener('click', () => { filter = ''; search.value = ''; showResults(); });
+}
 search.addEventListener('input', () => {
-  filter = '';
-  showResults();
-  if (search.value.trim()) byId('featured').scrollIntoView({ block: 'start', behavior: 'instant' });
-  else if (location.hash !== '#featured') byId('home').scrollIntoView({ block: 'start', behavior: 'instant' });
+  filter = ''; showResults();
+  if (search.value.trim() && location.hash !== '#featured') location.hash = 'featured';
 });
 search.addEventListener('keydown', event => {
-  if (event.key === 'Enter') {
-    byId('featured').focus();
-    byId('featured').scrollIntoView({ block: 'start' });
-  }
+  if (event.key === 'Enter') { location.hash = 'featured'; byId('featured').focus({preventScroll:true}); }
 });
+window.addEventListener('hashchange', route);
 showResults();
+route();
 
 for (const card of cards) {
   card.querySelector('[data-request]').addEventListener('click', () => {
     category.value = card.dataset.group;
     location.hash = 'order';
+    route();
     (form.hidden ? intakeStatus : product).focus({ preventScroll: true });
   });
 }
