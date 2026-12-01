@@ -94,6 +94,7 @@ jobs:
           assert len(parser.product_cards) == 13, f"Expected 13 product cards, found {len(parser.product_cards)}"
           assert parser.details_buttons == 13, f"Expected 13 product detail buttons, found {parser.details_buttons}"
           assert all(card["group"] in allowed_categories and card["title"] and card["description"] for card in parser.product_cards), "A product card is missing its category, title or description"
+          assert {card["group"] for card in parser.product_cards} == allowed_categories, "Every approved category must have at least one product card"
           assert 'src="./hero-banner.webp"' in source, "Hero image must use a path that works on Netlify and the /akzuno/ Worker route"
           assert "Gaming Membership" not in source, "Use the consistent Gaming Subscription category label"
           assert "Gift Cards" not in source, "Gift Cards must remain excluded from the catalogue"
