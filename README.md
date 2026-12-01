@@ -2,8 +2,12 @@
 
 ## AK ZUNO storefront
 
-The storefront is at `/akzuno/`. The source stays on GitHub. Deploy commercial
-intake on Cloudflare Workers Free with static assets and D1. GitHub Pages limits
+The public storefront is deployed on Netlify at https://akzuno.netlify.app/.
+The source stays on GitHub. Netlify currently serves a static catalogue preview;
+order intake is intentionally closed. The Cloudflare Worker + D1 code is a
+separate backend deployment path and is not active on the Netlify deployment.
+Do not open customer orders until that backend has a real D1 database, has been
+deployed, and has passed the end-to-end checks below. GitHub Pages limits
 exclude commercial stores, so keep the legacy Pages workflow out of the release
 branch's deployment path.
 

@@ -41,6 +41,14 @@ const statuses = {
 let filter = '';
 let pending;
 
+function createRequestId() {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 byId('year').textContent = new Date().getFullYear();
 for (const [id, name] of Object.entries(categories)) category.add(new Option(name, id));
 
@@ -133,22 +141,64 @@ window.addEventListener('hashchange', route);
 showResults();
 route();
 
+const categoryDescriptions = Object.freeze({
+  'gaming-topup': 'In-game currency and credit top-ups. Game titles, servers and package options will be confirmed before listings are published.',
+  'gaming-subscription': 'Game passes and membership plans. Supported platforms, regions and durations will be confirmed before listings are published.',
+  streaming: 'Streaming subscription options. Plan details, supported regions, validity and delivery terms will be confirmed before listings are published.',
+  'software-ai': 'AI tools and software subscriptions. Plan details, account eligibility and license terms will be checked before listings are published.',
+  'other-digital': 'Additional eligible digital products. Exact product details and delivery terms will be published only after verification.'
+});
+const categoryDialog = byId('categoryDialog');
+const categoryDialogTitle = byId('categoryDialogTitle');
+const categoryDialogDescription = byId('categoryDialogDescription');
+
 for (const card of cards) {
-  card.querySelector('[data-request]').addEventListener('click', () => {
-    category.value = card.dataset.group;
-    location.hash = 'order';
-    route();
-    (form.hidden ? intakeStatus : product).focus({ preventScroll: true });
+  const trigger = card.querySelector('[data-category-details]');
+  if (!trigger) continue;
+  trigger.addEventListener('click', () => {
+    const group = card.dataset.group;
+    categoryDialogTitle.textContent = categories[group] || 'Product category';
+    categoryDialogDescription.textContent = categoryDescriptions[group] || 'Details will be published after verification.';
+    categoryDialog.showModal();
   });
 }
+function closeCategoryDialog() {
+  if (categoryDialog.open) categoryDialog.close();
+}
+byId('closeCategoryDialog').addEventListener('click', closeCategoryDialog);
+byId('dialogCloseSecondary').addEventListener('click', closeCategoryDialog);
+categoryDialog.addEventListener('click', event => {
+  if (event.target === categoryDialog) closeCategoryDialog();
+});
 
+function createTimeout(ms) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return { signal: AbortSignal.timeout(ms), cleanup: () => {} };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return { signal: controller.signal, cleanup: () => clearTimeout(timer) };
+}
 async function api(path, payload) {
-  const response = await fetch(path, payload ? {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(12000),
-  } : { signal: AbortSignal.timeout(8000) });
+  const timeout = createTimeout(payload ? 12000 : 8000);
+  let response;
+  try {
+    response = await fetch(path, payload ? {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: timeout.signal,
+    } : { signal: timeout.signal });
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      const timeoutError = new Error('The request timed out. Please try again.');
+      timeoutError.name = 'TimeoutError';
+      throw timeoutError;
+    }
+    throw error;
+  } finally {
+    timeout.cleanup();
+  }
   let data;
   try {
     data = await response.json();
@@ -186,7 +236,7 @@ form.addEventListener('submit', async event => {
   if (!pending || pending.signature !== signature) {
     pending = {
       signature,
-      id: crypto.randomUUID(),
+      id: createRequestId()
       key: Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
         byte.toString(16).padStart(2, '0')).join(''),
     };
@@ -208,7 +258,7 @@ form.addEventListener('submit', async event => {
     form.reset();
     pending = null;
   } catch (error) {
-    formStatus.textContent = error.name === 'TimeoutError' || error instanceof TypeError
+    formStatus.textContent = error.name === 'TimeoutError' || error.name === 'AbortError' || error instanceof TypeError
       ? 'No confirmation received. Try again with the same details.'
       : error.message;
   } finally {
