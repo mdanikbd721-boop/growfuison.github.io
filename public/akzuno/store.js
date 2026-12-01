@@ -236,7 +236,7 @@ form.addEventListener('submit', async event => {
   if (!pending || pending.signature !== signature) {
     pending = {
       signature,
-      id: createRequestId()
+      id: createRequestId(),
       key: Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
         byte.toString(16).padStart(2, '0')).join(''),
     };
