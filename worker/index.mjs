@@ -47,7 +47,7 @@ async function digest(key) {
 
 async function handleAPI(request, env, url) {
   if (url.pathname === '/api/intake' && request.method === 'GET') {
-    return json({ open: intakeOpen(env), tracking: Boolean(env.ORDERS), contact: emailPattern.test(env.BUSINESS_EMAIL ?? '') ? env.BUSINESS_EMAIL : null });
+    return json({ open: intakeOpen(env), tracking: Boolean(env.ORDERS && env.ORDER_LIMITER), contact: emailPattern.test(env.BUSINESS_EMAIL ?? '') ? env.BUSINESS_EMAIL : null });
   }
   const create = url.pathname === '/api/requests';
   const track = url.pathname === '/api/requests/status';
