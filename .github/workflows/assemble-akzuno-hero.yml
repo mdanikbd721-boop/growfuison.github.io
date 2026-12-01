@@ -1,0 +1,55 @@
+name: Assemble AKZUNO hero banner
+on:
+  push:
+    branches:
+      - akzuno-netlify-launch
+    paths:
+      - 'public/akzuno/.hero-parts/**'
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: akzuno-netlify-launch
+      - name: Assemble and verify WebP asset
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64, shutil
+          root = Path("public/akzuno")
+          folder = root / ".hero-parts"
+          parts = sorted(folder.glob("*.b64"))
+          if not parts:
+              print("No hero chunks remain; nothing to do.")
+              raise SystemExit(0)
+          encoded = "".join(part.read_text(encoding="ascii").strip() for part in parts)
+          image = base64.b64decode(encoded, validate=True)
+          if len(image) < 20000 or image[:4] != b"RIFF" or image[8:12] != b"WEBP":
+              raise SystemExit("Hero asset failed WebP signature/size validation.")
+          (root / "hero-banner.webp").write_bytes(image)
+          shutil.rmtree(folder)
+          (root / "hero-banner.avif").unlink(missing_ok=True)
+          index_path = root / "index.html"
+          html = index_path.read_text(encoding="utf-8")
+          html = html.replace('src="/hero-banner.avif"', 'src="/hero-banner.webp"')
+          html = html.replace('width="1000" height="500"', 'width="900" height="450"')
+          index_path.write_text(html, encoding="utf-8")
+          print(f"Installed verified WebP hero asset: {len(image)} bytes")
+          PY
+      - name: Commit completed asset
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Install complete AKZUNO hero banner asset"
+          git push origin HEAD:akzuno-netlify-launch
