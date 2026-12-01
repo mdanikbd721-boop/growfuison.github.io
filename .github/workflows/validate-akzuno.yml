@@ -54,6 +54,7 @@ jobs:
                   self.ids = []
                   self.refs = []
                   self.details_buttons = 0
+                  self.product_cards = []
                   self.inline_styles = 0
               def handle_starttag(self, tag, attrs):
                   attrs = dict(attrs)
@@ -65,6 +66,12 @@ jobs:
                           self.refs.append(value)
                   if "data-category-details" in attrs:
                       self.details_buttons += 1
+                  if tag == "article" and "product-card" in attrs.get("class", "").split():
+                      self.product_cards.append({
+                          "group": attrs.get("data-group", ""),
+                          "title": attrs.get("data-title", ""),
+                          "description": attrs.get("data-description", ""),
+                      })
                   if "style" in attrs:
                       self.inline_styles += 1
 
@@ -83,13 +90,22 @@ jobs:
               local = (root / ref.lstrip("/")).resolve()
               assert local.is_file(), f"Missing local asset: {ref}"
 
-          assert parser.details_buttons == 5, f"Expected 5 category detail buttons, found {parser.details_buttons}"
+          allowed_categories = {"gaming-topup", "gaming-subscription", "streaming", "software-ai", "other-digital"}
+          assert len(parser.product_cards) == 13, f"Expected 13 product cards, found {len(parser.product_cards)}"
+          assert parser.details_buttons == 13, f"Expected 13 product detail buttons, found {parser.details_buttons}"
+          assert all(card["group"] in allowed_categories and card["title"] and card["description"] for card in parser.product_cards), "A product card is missing its category, title or description"
+          assert 'src="./hero-banner.webp"' in source, "Hero image must use a path that works on Netlify and the /akzuno/ Worker route"
+          assert "Gaming Membership" not in source, "Use the consistent Gaming Subscription category label"
+          assert "Gift Cards" not in source, "Gift Cards must remain excluded from the catalogue"
           assert parser.inline_styles == 0, "Inline styles conflict with the strict Content Security Policy"
           for marker in ('rel="canonical"', 'property="og:image"', 'name="twitter:card"', '<h1'):
               assert marker in source, f"Missing SEO/accessibility marker: {marker}"
 
           intake = json.loads((root / "intake.json").read_text(encoding="utf-8"))
           assert intake.get("open") is False, "Customer intake must remain closed until backend verification"
+          assert intake.get("tracking") is False, "Static Netlify tracking must remain disabled without the Worker API"
+          worker = Path("worker/index.mjs").read_text(encoding="utf-8")
+          assert "PRIVACY_NOTICE_READY" in worker, "Worker intake must require privacy notice readiness"
           assert (root / "robots.txt").is_file()
           assert (root / "sitemap.xml").is_file()
           with open("netlify.toml", "rb") as config:
