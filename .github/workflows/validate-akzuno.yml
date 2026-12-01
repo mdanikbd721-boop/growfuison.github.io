@@ -1,0 +1,99 @@
+name: Validate AKZUNO storefront
+
+on:
+  push:
+    branches: [akzuno-netlify-launch]
+    paths:
+      - "public/akzuno/**"
+      - "worker/**"
+      - "netlify.toml"
+      - "wrangler.toml"
+      - ".github/workflows/validate-akzuno.yml"
+  pull_request:
+    branches: [akzuno-netlify-launch]
+    paths:
+      - "public/akzuno/**"
+      - "worker/**"
+      - "netlify.toml"
+      - "wrangler.toml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Syntax and storefront checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          node --check --input-type=module < public/akzuno/store.js
+          node --check --input-type=module < public/akzuno/catalogue.js
+          node --check worker/index.mjs
+      - name: Validate HTML references, SEO and launch safety
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import json
+          import tomllib
+
+          root = Path("public/akzuno")
+          html_path = root / "index.html"
+          source = html_path.read_text(encoding="utf-8")
+
+          class AuditParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+                  self.refs = []
+                  self.details_buttons = 0
+                  self.inline_styles = 0
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if attrs.get("id"):
+                      self.ids.append(attrs["id"])
+                  for key in ("src", "href"):
+                      value = attrs.get(key, "")
+                      if value:
+                          self.refs.append(value)
+                  if "data-category-details" in attrs:
+                      self.details_buttons += 1
+                  if "style" in attrs:
+                      self.inline_styles += 1
+
+          parser = AuditParser()
+          parser.feed(source)
+          duplicates = sorted({item for item in parser.ids if parser.ids.count(item) > 1})
+          assert not duplicates, f"Duplicate HTML IDs: {duplicates}"
+
+          virtual_routes = {"home", "featured", "order", "track", "faq", "privacy", "how-it-works"}
+          for ref in parser.refs:
+              if ref.startswith(("#", "https://", "http://", "mailto:", "tel:")):
+                  if ref.startswith("#"):
+                      anchor = ref[1:]
+                      assert anchor in parser.ids or anchor in virtual_routes, f"Broken anchor: {ref}"
+                  continue
+              local = (root / ref.lstrip("/")).resolve()
+              assert local.is_file(), f"Missing local asset: {ref}"
+
+          assert parser.details_buttons == 5, f"Expected 5 category detail buttons, found {parser.details_buttons}"
+          assert parser.inline_styles == 0, "Inline styles conflict with the strict Content Security Policy"
+          for marker in ('rel="canonical"', 'property="og:image"', 'name="twitter:card"', '<h1'):
+              assert marker in source, f"Missing SEO/accessibility marker: {marker}"
+
+          intake = json.loads((root / "intake.json").read_text(encoding="utf-8"))
+          assert intake.get("open") is False, "Customer intake must remain closed until backend verification"
+          assert (root / "robots.txt").is_file()
+          assert (root / "sitemap.xml").is_file()
+          with open("netlify.toml", "rb") as config:
+              tomllib.load(config)
+
+          print("AKZUNO storefront checks passed.")
+          PY
