@@ -107,6 +107,7 @@ jobs:
           assert intake.get("tracking") is False, "Static Netlify tracking must remain disabled without the Worker API"
           worker = Path("worker/index.mjs").read_text(encoding="utf-8")
           assert "PRIVACY_NOTICE_READY" in worker, "Worker intake must require privacy notice readiness"
+          assert "tracking: Boolean(env.ORDERS && env.ORDER_LIMITER)" in worker, "Tracking must be reported unavailable until storage and rate limiting are configured"
           assert (root / "robots.txt").is_file()
           assert (root / "sitemap.xml").is_file()
           with open("netlify.toml", "rb") as config:
