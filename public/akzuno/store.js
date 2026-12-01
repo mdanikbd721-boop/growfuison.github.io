@@ -25,7 +25,6 @@ const filterButtons = [...document.querySelectorAll('button[data-filter]')];
 const intakeStatus = byId('intakeStatus');
 const form = byId('orderForm');
 const category = byId('customerCategory');
-const product = byId('customerProduct');
 const formStatus = byId('formStatus');
 const submit = form.querySelector('button[type="submit"]');
 const trackButton = byId('trackButton');
@@ -40,6 +39,7 @@ const statuses = {
 };
 let filter = '';
 let pending;
+let trackingAvailable = false;
 
 function createRequestId() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -141,13 +141,6 @@ window.addEventListener('hashchange', route);
 showResults();
 route();
 
-const categoryDescriptions = Object.freeze({
-  'gaming-topup': 'In-game currency and credit top-ups. Game titles, servers and package options will be confirmed before listings are published.',
-  'gaming-subscription': 'Game passes and membership plans. Supported platforms, regions and durations will be confirmed before listings are published.',
-  streaming: 'Streaming subscription options. Plan details, supported regions, validity and delivery terms will be confirmed before listings are published.',
-  'software-ai': 'AI tools and software subscriptions. Plan details, account eligibility and license terms will be checked before listings are published.',
-  'other-digital': 'Additional eligible digital products. Exact product details and delivery terms will be published only after verification.'
-});
 const categoryDialog = byId('categoryDialog');
 const categoryDialogTitle = byId('categoryDialogTitle');
 const categoryDialogDescription = byId('categoryDialogDescription');
@@ -156,9 +149,8 @@ for (const card of cards) {
   const trigger = card.querySelector('[data-category-details]');
   if (!trigger) continue;
   trigger.addEventListener('click', () => {
-    const group = card.dataset.group;
-    categoryDialogTitle.textContent = categories[group] || 'Product category';
-    categoryDialogDescription.textContent = categoryDescriptions[group] || 'Details will be published after verification.';
+    categoryDialogTitle.textContent = card.dataset.title || 'Product details';
+    categoryDialogDescription.textContent = card.dataset.description || 'Product details will be published after verification.';
     categoryDialog.showModal();
   });
 }
@@ -211,11 +203,13 @@ async function api(path, payload) {
 
 async function loadIntake() {
   try {
-    const { open, contact } = await api('/api/intake');
+    const data = await api('/api/intake');
+    const { open, contact } = data;
+    trackingAvailable = data.tracking === true;
     form.hidden = !open;
     intakeStatus.textContent = open
-      ? 'Share the exact product and a reply email. You will receive a tracking link after your request is saved.'
-      : 'Order requests are currently closed. You can still browse the catalogue.';
+      ? 'Share the exact product and a reply email. You will receive a private tracking link after your request is saved.'
+      : 'Order requests are currently closed on this deployment. You can still browse the catalogue.';
     if (contact) {
       const link = byId('privacyContact');
       link.href = 'mailto:' + contact;
@@ -223,8 +217,10 @@ async function loadIntake() {
       link.hidden = false;
     }
   } catch {
+    trackingAvailable = false;
     intakeStatus.textContent = 'Order requests are currently unavailable. You can still browse the catalogue.';
   }
+  track();
 }
 loadIntake();
 
@@ -269,12 +265,16 @@ byId('receiptURL').addEventListener('focus', event => event.target.select());
 
 async function track() {
   const match = location.hash.match(/^#track=([a-f\d-]{36})\.([a-f\d]{64})$/);
-  trackButton.hidden = !match;
+  trackButton.hidden = !match || !trackingAvailable;
   if (!match) {
     trackingStatus.textContent = '';
     return;
   }
   byId('track').scrollIntoView({ block: 'start' });
+  if (!trackingAvailable) {
+    trackingStatus.textContent = 'Tracking is not connected on this catalogue-only deployment. No order requests are currently accepted here.';
+    return;
+  }
   trackingStatus.textContent = 'Checking status…';
   try {
     const data = await api('/api/requests/status', { id: match[1], key: match[2] });
