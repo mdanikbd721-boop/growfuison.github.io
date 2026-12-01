@@ -93,6 +93,14 @@ jobs:
           allowed_categories = {"gaming-topup", "gaming-subscription", "streaming", "software-ai", "other-digital"}
           assert len(parser.product_cards) == 13, f"Expected 13 product cards, found {len(parser.product_cards)}"
           assert parser.details_buttons == 13, f"Expected 13 product detail buttons, found {parser.details_buttons}"
+          product_refs = [ref for ref in parser.refs if ref.startswith("./assets/products/")]
+          assert len(product_refs) == 26, f"Expected 13 card images and 13 icon images, found {len(product_refs)} references"
+          assert len(set(product_refs)) == 13, "Every product must have its own artwork and icon asset"
+          import xml.etree.ElementTree as ET
+          product_assets = sorted((root / "assets/products").glob("*.svg"))
+          assert len(product_assets) == 13, f"Expected 13 product SVG assets, found {len(product_assets)}"
+          for asset in product_assets:
+              ET.parse(asset)
           assert all(card["group"] in allowed_categories and card["title"] and card["description"] for card in parser.product_cards), "A product card is missing its category, title or description"
           assert {card["group"] for card in parser.product_cards} == allowed_categories, "Every approved category must have at least one product card"
           assert 'src="./hero-banner.webp"' in source, "Hero image must use a path that works on Netlify and the /akzuno/ Worker route"
