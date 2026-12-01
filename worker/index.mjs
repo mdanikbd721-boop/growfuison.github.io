@@ -14,8 +14,8 @@ function json(body, status = 200) {
 }
 
 function intakeOpen(env) {
-  return env.ORDER_INTAKE === 'open' && emailPattern.test(env.BUSINESS_EMAIL ?? '') &&
-    Boolean(env.ORDERS && env.ORDER_LIMITER);
+  return env.ORDER_INTAKE === 'open' && env.PRIVACY_NOTICE_READY === 'true' &&
+    emailPattern.test(env.BUSINESS_EMAIL ?? '') && Boolean(env.ORDERS && env.ORDER_LIMITER);
 }
 
 async function readJSON(request) {
@@ -47,7 +47,7 @@ async function digest(key) {
 
 async function handleAPI(request, env, url) {
   if (url.pathname === '/api/intake' && request.method === 'GET') {
-    return json({ open: intakeOpen(env), contact: emailPattern.test(env.BUSINESS_EMAIL ?? '') ? env.BUSINESS_EMAIL : null });
+    return json({ open: intakeOpen(env), tracking: Boolean(env.ORDERS), contact: emailPattern.test(env.BUSINESS_EMAIL ?? '') ? env.BUSINESS_EMAIL : null });
   }
   const create = url.pathname === '/api/requests';
   const track = url.pathname === '/api/requests/status';
