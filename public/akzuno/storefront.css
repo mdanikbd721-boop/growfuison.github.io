@@ -29,3 +29,26 @@
 .product-card:focus-within{border-color:#8a7137}
 .visually-hidden{white-space:nowrap;border:0;padding:0;margin:-1px}
 @media(max-width:760px){.category-dialog{padding:20px;border-radius:16px}.dialog-head h2{font-size:19px}}
+
+
+/* Product-level catalogue cards */
+.product-art{height:142px;isolation:isolate}
+.product-art .brand-mark{display:grid;place-items:center;min-width:66px;height:66px;padding:8px 12px;border:1px solid #ffffff36;border-radius:18px;background:#09090db8;box-shadow:0 12px 28px #0008;color:#fff;font-size:29px;font-weight:850;letter-spacing:-.06em;text-shadow:0 2px 12px #0008}
+.product-art .art-label{left:12px;right:12px;bottom:10px;color:#fff;font-size:10px;font-weight:800;letter-spacing:.12em;text-shadow:0 2px 8px #000}
+.art-free-fire{background:radial-gradient(circle at 50% 30%,#e9475b99,transparent 60%),linear-gradient(135deg,#35101b,#15131a)}
+.art-pubg{background:radial-gradient(circle at 50% 30%,#e3a23a99,transparent 60%),linear-gradient(135deg,#382511,#171513)}
+.art-cod{background:radial-gradient(circle at 50% 30%,#a9a9a955,transparent 60%),linear-gradient(135deg,#25282b,#101114)}
+.art-mlbb{background:radial-gradient(circle at 50% 30%,#358bd899,transparent 60%),linear-gradient(135deg,#142b49,#10131e)}
+.art-playstation{background:radial-gradient(circle at 50% 30%,#3979e899,transparent 60%),linear-gradient(135deg,#101e45,#10131b)}
+.art-netflix{background:radial-gradient(circle at 50% 30%,#d82e3999,transparent 60%),linear-gradient(135deg,#3a1017,#171114)}
+.art-spotify{background:radial-gradient(circle at 50% 30%,#1db95499,transparent 60%),linear-gradient(135deg,#103b2a,#101914)}
+.art-youtube{background:radial-gradient(circle at 50% 30%,#ef373799,transparent 60%),linear-gradient(135deg,#451516,#171114)}
+.art-adobe{background:radial-gradient(circle at 50% 30%,#e4474799,transparent 60%),linear-gradient(135deg,#421717,#171114)}
+.art-microsoft{background:radial-gradient(circle at 50% 30%,#3b84d899,transparent 60%),linear-gradient(135deg,#142a42,#11151b)}
+.art-chatgpt{background:radial-gradient(circle at 50% 30%,#45a88d99,transparent 60%),linear-gradient(135deg,#123a32,#101a18)}
+.art-steam{background:radial-gradient(circle at 50% 30%,#6582b999,transparent 60%),linear-gradient(135deg,#17263c,#10141c)}
+.art-more{background:radial-gradient(circle at 50% 30%,#b9984c77,transparent 60%),linear-gradient(135deg,#302716,#171511)}
+.product-copy p{min-height:72px}
+.product-card[data-status="coming-soon"] .price-note{color:var(--gold)}
+@media(max-width:760px){.product-art{height:112px}.product-art .brand-mark{min-width:52px;height:52px;font-size:23px;border-radius:14px}.product-art .art-label{font-size:8px;letter-spacing:.08em}.product-copy p{min-height:94px}}
+@media(max-width:340px){.product-copy p{min-height:0}}
